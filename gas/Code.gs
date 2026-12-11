@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * 跨平台財產盤點管理系統 (Asset Inventory Management System)
+ * 財產盤點系統 (Asset Inventory Management System)
  * Google Apps Script (GAS) 後端 Web App API
  * ============================================================================
  *

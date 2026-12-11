@@ -1,5 +1,5 @@
 {
-  "name": "跨平台財產盤點管理系統",
+  "name": "財產盤點系統",
   "short_name": "財產盤點",
   "description": "支援手機相機條碼掃描、離線作業與 Google Sheets 即時同步的財產盤點系統",
   "start_url": "./",

@@ -523,7 +523,7 @@ function createMainWindow() {
     height: 840,
     minWidth: 900,
     minHeight: 640,
-    title: '跨平台財產盤點系統',
+    title: '財產盤點系統',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

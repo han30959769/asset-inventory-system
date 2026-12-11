@@ -97,7 +97,7 @@ export const LoginPage: React.FC = () => {
             <ClipboardList className="h-9 w-9" />
           </div>
           <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-            跨平台財產盤點系統
+            財產盤點系統
           </h1>
           <p className="text-sm text-slate-300">
             支援手機相機掃描、藍牙掃描槍與 Google Sheets 即時同步

@@ -1,6 +1,6 @@
 # Google Sheets 與 Google Apps Script (GAS) 完整部署設定指南
 
-本指南將帶您完成「跨平台財產盤點管理系統」的後端資料庫（Google Sheets）、照片雲端儲存空間（Google Drive）以及 RESTful Web App API（Google Apps Script）的完整初始化與部署，免除任何伺服器租金成本。
+本指南將帶您完成「財產盤點系統」的後端資料庫（Google Sheets）、照片雲端儲存空間（Google Drive）以及 RESTful Web App API（Google Apps Script）的完整初始化與部署，免除任何伺服器租金成本。
 
 ---
 

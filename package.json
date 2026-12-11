@@ -52,7 +52,7 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "跨平台財產盤點系統",
+      "shortcutName": "財產盤點系統",
       "artifactName": "AssetInventorySystem-${version}-setup.${ext}"
     }
   },

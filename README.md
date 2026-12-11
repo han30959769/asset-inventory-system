@@ -1,4 +1,4 @@
-# 跨平台財產盤點管理系統 (Asset Inventory Management System)
+# 財產盤點系統 (Asset Inventory Management System)
 
 支援手機（iOS Safari / Android Chrome）與電腦桌機使用的響應式財產盤點網頁系統，後端直接串接 **Google Sheets**（透過 Google Apps Script Web App API）與 **Google Drive** 儲存財產照片，零伺服器維護成本。
 
