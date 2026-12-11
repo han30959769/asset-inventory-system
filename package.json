@@ -1,0 +1,79 @@
+{
+  "name": "asset-inventory-system",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "dev:live": "vite --mode live --host 0.0.0.0",
+    "dev:test": "vite --mode test --host 0.0.0.0",
+    "dev:http": "vite --mode http --host 0.0.0.0",
+    "dev:test:http": "vite --mode test-http --host 0.0.0.0",
+    "mode:live": "node scripts/switch-mode.mjs live",
+    "mode:test": "node scripts/switch-mode.mjs test",
+    "mode:status": "node scripts/switch-mode.mjs status",
+    "test:reset": "node scripts/switch-mode.mjs reset-test",
+    "build": "tsc -b && vite build",
+    "build:desktop": "tsc -b && vite build --mode desktop",
+    "electron:preview": "npm run build:desktop && electron .",
+    "dist:exe": "npm run build:desktop && electron-builder --win portable",
+    "dist:installer": "npm run build:desktop && electron-builder --win nsis",
+    "dist:all": "npm run build:desktop && electron-builder --win nsis portable",
+    "preview": "vite preview --host 0.0.0.0",
+    "preview:live": "vite preview --mode live --host 0.0.0.0",
+    "preview:test": "vite preview --mode test --host 0.0.0.0",
+    "preview:http": "vite preview --mode http --host 0.0.0.0"
+  },
+  "build": {
+    "appId": "com.assetinventory.desktop",
+    "productName": "AssetInventorySystem",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "AssetInventorySystem-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "跨平台財產盤點系統",
+      "artifactName": "AssetInventorySystem-${version}-setup.${ext}"
+    }
+  },
+  "dependencies": {
+    "html5-qrcode": "^2.3.8",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-basic-ssl": "^1.1.0",
+    "@vitejs/plugin-react": "^4.3.3",
+    "autoprefixer": "^10.4.20",
+    "electron": "^41.7.1",
+    "electron-builder": "^26.18.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

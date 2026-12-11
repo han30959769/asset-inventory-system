@@ -1,0 +1,18 @@
+{
+  "name": "跨平台財產盤點管理系統",
+  "short_name": "財產盤點",
+  "description": "支援手機相機條碼掃描、離線作業與 Google Sheets 即時同步的財產盤點系統",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

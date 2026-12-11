@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 確保手機 iOS Safari 點擊輸入框時不自動縮放頁面 */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* html5-qrcode 掃描器內部 video 自適應 */
+#asset-qr-reader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 0.75rem;
+}
+
+#asset-qr-reader__scan_region {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

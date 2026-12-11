@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+.env
+.env.local
+.local-test-db.json
+*.log
+tsconfig.tsbuildinfo
