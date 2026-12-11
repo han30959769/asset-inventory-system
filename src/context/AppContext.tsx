@@ -771,7 +771,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
           target.盤點狀態 = payload.status;
           target.最後盤點時間 = payload.scannedAt;
-          target.最後盤點人 = user.name;
+          target.最後盤點人 = user.username || user.name;
           if (payload.note) target.備註 = payload.note;
           if (payload.photoUrl) target.照片網址 = payload.photoUrl;
           next[idx] = target;
@@ -787,7 +787,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             照片網址: payload.photoUrl || '',
             盤點狀態: payload.status || '異常',
             最後盤點時間: payload.scannedAt,
-            最後盤點人: user.name,
+            最後盤點人: user.username || user.name,
             備註: `[未列帳異常項目] ${payload.note || ''}`,
           };
           return [...prev, newAsset];
@@ -807,7 +807,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           盤點時教室: payload.scannedClassroom || origClassroom,
           盤點狀態: payload.status,
           異常說明: payload.note || '',
-          盤點人員: user.name,
+          盤點人員: user.username || user.name,
           照片網址: payload.photoUrl || '',
         },
         ...prev,

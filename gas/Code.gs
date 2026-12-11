@@ -448,7 +448,7 @@ function handleBatchScanAssets(req) {
     if (!assetId) continue;
 
     const scanTime = String(item.scannedAt || nowStr);
-    const scannedBy = session.name || session.username;
+    const scannedBy = session.username || session.name;
     const scannedBuilding = String(item.scannedBuilding || '').trim();
     const scannedClassroom = String(item.scannedClassroom || '').trim();
     const scannedCombined = [scannedBuilding, scannedClassroom].filter(Boolean).join(' / ');
@@ -777,7 +777,7 @@ function handleResetInventoryCycle(req) {
         '-',
         '系統作業',
         '管理員重設全體財產盤點狀態為「未盤點」',
-        session.name || session.username,
+        session.username || session.name,
         '',
       ]);
     } else {
@@ -790,7 +790,7 @@ function handleResetInventoryCycle(req) {
         '-',
         '系統作業',
         '管理員重設全體財產盤點狀態為「未盤點」',
-        session.name || session.username,
+        session.username || session.name,
         '',
       ]);
     }

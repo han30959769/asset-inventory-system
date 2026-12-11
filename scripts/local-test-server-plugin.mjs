@@ -519,7 +519,7 @@ function handleApiAction(projectRoot, req) {
         const assetId = String(scan.assetId || '').trim();
         if (!assetId) continue;
         const scanTime = String(scan.scannedAt || nowTimestamp());
-        const scannedBy = session.name || session.username;
+        const scannedBy = session.username || session.name;
         const scannedBuilding = String(scan.scannedBuilding || '').trim();
         const scannedClassroom = String(scan.scannedClassroom || '').trim();
         const status = String(scan.status || '正常').trim();
@@ -686,7 +686,7 @@ function handleApiAction(projectRoot, req) {
         盤點時教室: '-',
         盤點狀態: '系統作業',
         異常說明: '管理員重設全體財產盤點狀態為「未盤點」',
-        盤點人員: session.name || session.username,
+        盤點人員: session.username || session.name,
         照片網址: '',
       });
       saveDb(projectRoot, db);
