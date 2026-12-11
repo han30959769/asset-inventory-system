@@ -92,8 +92,8 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDetected, paused
                 const size = Math.max(180, Math.min(edge, 300));
                 return { width: size, height: size };
               }
-              const width = Math.max(220, Math.floor(viewfinderWidth * 0.86));
-              const height = Math.max(100, Math.floor(viewfinderHeight * 0.36));
+              const width = Math.max(220, Math.floor(viewfinderWidth * 0.88));
+              const height = Math.max(88, Math.min(116, Math.floor(viewfinderHeight * 0.34)));
               return { width, height };
             },
             aspectRatio: targetFormat === 'qr' ? 1.0 : 1.5,
@@ -217,23 +217,49 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDetected, paused
         </button>
       </div>
 
-      {/* 相機取景區 */}
-      <div className="relative overflow-hidden rounded-2xl bg-slate-950 border-2 border-slate-800">
+      {/* 相機取景區（一維條碼模式僅保留中央掃描帶，裁切上下多餘畫面節省空間） */}
+      <div
+        className={`relative overflow-hidden rounded-2xl bg-slate-950 border-2 border-slate-800 ${
+          formatMode === 'barcode'
+            ? isScanning
+              ? 'h-[128px] sm:h-[144px]'
+              : 'min-h-[168px]'
+            : 'min-h-[260px] sm:min-h-[320px]'
+        }`}
+      >
         <div
           id="asset-qr-reader"
-          className="w-full min-h-[260px] sm:min-h-[320px] flex items-center justify-center"
+          className={`w-full flex items-center justify-center ${
+            formatMode === 'barcode'
+              ? isScanning
+                ? 'absolute inset-x-0 top-1/2 -translate-y-1/2'
+                : 'min-h-[168px]'
+              : 'min-h-[260px] sm:min-h-[320px]'
+          }`}
         />
 
+        {isScanning && formatMode === 'barcode' && (
+          <div className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 h-[2px] bg-amber-400/80 shadow-[0_0_8px_rgba(251,191,36,0.9)]" />
+        )}
+
         {!isScanning && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900/95 p-6 text-center text-white">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-800 text-sky-400">
-              <Camera className="h-8 w-8" />
+          <div
+            className={`absolute inset-0 flex flex-col items-center justify-center bg-slate-900/95 text-center text-white ${
+              formatMode === 'barcode' ? 'gap-2 p-4' : 'gap-3 p-6'
+            }`}
+          >
+            <div
+              className={`flex items-center justify-center rounded-full bg-slate-800 text-sky-400 ${
+                formatMode === 'barcode' ? 'h-11 w-11' : 'h-16 w-16'
+              }`}
+            >
+              <Camera className={formatMode === 'barcode' ? 'h-6 w-6' : 'h-8 w-8'} />
             </div>
             <div>
-              <p className="font-black text-base">
+              <p className="font-black text-sm sm:text-base">
                 目前模式：{formatMode === 'qr' ? '僅掃描 QR Code' : '僅掃描一維條碼 (Code128 / 39 / EAN)'}
               </p>
-              <p className="mt-1 text-xs text-slate-300">
+              <p className="mt-0.5 text-xs text-slate-300">
                 點擊下方按鈕啟動裝置相機進行連續掃描
               </p>
             </div>
@@ -241,7 +267,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({ onDetected, paused
               type="button"
               onClick={() => startScanner(formatMode, facingMode)}
               disabled={starting}
-              className="flex min-h-[50px] items-center gap-2 rounded-xl bg-sky-500 px-6 py-3 text-base font-black text-slate-950 shadow-lg hover:bg-sky-400 active:scale-[0.98] disabled:opacity-60"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm sm:text-base font-black text-slate-950 shadow-lg hover:bg-sky-400 active:scale-[0.98] disabled:opacity-60"
             >
               <Camera className="h-5 w-5" />
               {starting ? '正在開啟相機...' : '啟動相機掃描'}
