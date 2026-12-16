@@ -35,7 +35,7 @@ jobs:
       - name: Build static PWA site
         env:
           VITE_APP_MODE: live
-          VITE_GAS_API_URL: ${{ vars.VITE_GAS_API_URL }}
+          VITE_GAS_API_URL: https://script.google.com/macros/s/AKfycbwBSvnQEQn1V7O7-J3uwBMHwBZ1W9m6ePbNbCmL8p4hwc3gDcAkYAzzkAgMwu0h_4AQ/exec
         run: npm run build
 
       - name: Upload Pages artifact
