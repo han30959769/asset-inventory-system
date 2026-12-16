@@ -1382,7 +1382,7 @@ function createToken(userObj) {
     group: String(userObj.group || '').trim(),
     exp: Date.now() + TOKEN_TTL_MS,
   };
-  const encodedPayload = Utilities.base64EncodeWebSafe(JSON.stringify(payload));
+  const encodedPayload = Utilities.base64EncodeWebSafe(JSON.stringify(payload), Utilities.Charset.UTF_8);
   const sigBytes = Utilities.computeHmacSha256Signature(encodedPayload, secret);
   const sig = Utilities.base64EncodeWebSafe(sigBytes);
   return encodedPayload + '.' + sig;
@@ -1404,7 +1404,7 @@ function requireAuth(token, requiredRole) {
   }
 
   const decodedBytes = Utilities.base64DecodeWebSafe(encodedPayload);
-  const payload = JSON.parse(Utilities.newBlob(decodedBytes).getDataAsString());
+  const payload = JSON.parse(Utilities.newBlob(decodedBytes).getDataAsString('UTF-8'));
   if (!payload.exp || Date.now() > payload.exp) {
     throw new Error('登入憑證已過期，請重新登入');
   }
