@@ -302,6 +302,7 @@ export const api = {
     headers: string[];
     coreHeaders: string[];
     assets: Asset[];
+    restrictedAssetIds?: string[];
     logs: InventoryLog[];
     buildings?: BuildingRecord[];
     locations?: LocationRecord[];
@@ -317,7 +318,10 @@ export const api = {
   async batchScanAssets(
     opts: ApiCallOptions,
     scans: ScanPayload[]
-  ): Promise<{ processedCount: number; results: Array<{ assetId: string; ok: boolean; logId?: string }> }> {
+  ): Promise<{
+    processedCount: number;
+    results: Array<{ assetId: string; ok: boolean; logId?: string; error?: string }>;
+  }> {
     return postToGas(opts.gasUrl, {
       action: 'batchScanAssets',
       token: opts.token,

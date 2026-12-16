@@ -74,6 +74,7 @@ function nowTimestamp(): string {
 export const ScannerView: React.FC<{ initialLocation?: LocationTarget }> = ({ initialLocation }) => {
   const {
     assets,
+    restrictedAssetIds,
     buildingRecords,
     locationRecords,
     buildingOptions,
@@ -137,6 +138,8 @@ export const ScannerView: React.FC<{ initialLocation?: LocationTarget }> = ({ in
   );
 
   // 當前大樓與教室的顯示選項
+  const restrictedAssetIdSet = useMemo(() => new Set(restrictedAssetIds), [restrictedAssetIds]);
+
   const activeBuildingOption = useMemo(() => {
     return (
       buildingOptions.find((b) => b.key === selectedBuildingKey) ||
@@ -386,7 +389,14 @@ export const ScannerView: React.FC<{ initialLocation?: LocationTarget }> = ({ in
 
       const found = assets.find((a) => a.財產編號 === code);
 
-      // 情境 4：查無此財產編號
+      // 情境 4A：條碼存在於總清冊，但屬於其他身分組
+      if (!found && restrictedAssetIdSet.has(code)) {
+        playErrorFeedback();
+        showTempBanner('error', `無權限盤點其他身分組之器材: ${code}`);
+        return;
+      }
+
+      // 情境 4B：查無此財產編號
       if (!found) {
         playErrorFeedback();
         resetModalInputs();

@@ -517,10 +517,19 @@ function handleApiAction(projectRoot, req) {
     case 'bootstrap': {
       const session = parseTestToken(req.token);
       let visibleAssets = db.assets;
+      let restrictedAssetIds = [];
       let visibleLogs = db.logs.slice(0, 1000);
       if (session.role !== 'Admin') {
-        visibleAssets = db.assets.filter((a) => canUserAccessAsset(session, a));
-        const allowedIds = new Set(visibleAssets.map((a) => a.財產編號));
+        visibleAssets = [];
+        const allowedIds = new Set();
+        for (const a of db.assets) {
+          if (canUserAccessAsset(session, a)) {
+            visibleAssets.push(a);
+            allowedIds.add(a.財產編號);
+          } else if (a.財產編號) {
+            restrictedAssetIds.push(a.財產編號);
+          }
+        }
         visibleLogs = visibleLogs.filter((l) => allowedIds.has(l.財產編號));
       }
       const res = {
@@ -529,6 +538,7 @@ function handleApiAction(projectRoot, req) {
         headers: db.headers,
         coreHeaders: CORE_ASSET_HEADERS,
         assets: visibleAssets,
+        restrictedAssetIds,
         logs: visibleLogs,
         buildings: db.buildings || [],
         locations: db.locations || [],

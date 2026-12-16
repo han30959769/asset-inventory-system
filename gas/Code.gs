@@ -364,16 +364,21 @@ function handleBootstrap(req) {
   }
 
   let visibleAssets = assetsData.rows;
+  let restrictedAssetIds = [];
   let logsSorted = logsData.rows.slice().reverse().slice(0, 1000);
 
   if (session.role !== 'Admin') {
-    visibleAssets = assetsData.rows.filter(function (a) {
-      return canUserAccessAsset(session, a);
-    });
+    visibleAssets = [];
     const allowedIds = {};
-    for (let i = 0; i < visibleAssets.length; i++) {
-      const id = String(visibleAssets[i]['財產編號'] || '').trim();
-      if (id) allowedIds[id] = true;
+    for (let i = 0; i < assetsData.rows.length; i++) {
+      const a = assetsData.rows[i];
+      const id = String(a['財產編號'] || '').trim();
+      if (canUserAccessAsset(session, a)) {
+        visibleAssets.push(a);
+        if (id) allowedIds[id] = true;
+      } else if (id) {
+        restrictedAssetIds.push(id);
+      }
     }
     logsSorted = logsSorted.filter(function (l) {
       const id = String(l['財產編號'] || '').trim();
@@ -387,6 +392,7 @@ function handleBootstrap(req) {
     headers: effectiveHeaders,
     coreHeaders: CORE_ASSET_HEADERS,
     assets: visibleAssets,
+    restrictedAssetIds: restrictedAssetIds,
     logs: logsSorted,
     buildings: buildingsData.rows,
     locations: locationsData.rows,

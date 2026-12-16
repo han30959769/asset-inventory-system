@@ -246,6 +246,7 @@ export type OfflineOp =
 export interface OfflineSnapshot {
   headers: string[];
   assets: Asset[];
+  restrictedAssetIds?: string[];
   logs: InventoryLog[];
   users: UserAccount[];
   buildingRecords: BuildingRecord[];

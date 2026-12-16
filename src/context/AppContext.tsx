@@ -137,6 +137,7 @@ interface AppContextValue {
   resetVisibleColumns: () => void;
 
   assets: Asset[];
+  restrictedAssetIds: string[];
   logs: InventoryLog[];
   users: UserAccount[];
   buildingRecords: BuildingRecord[];
@@ -228,6 +229,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [headers, setHeaders] = useState<string[]>([...CORE_ASSET_HEADERS]);
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [restrictedAssetIds, setRestrictedAssetIds] = useState<string[]>([]);
   const [logs, setLogs] = useState<InventoryLog[]>([]);
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [buildingRecords, setBuildingRecords] = useState<BuildingRecord[]>([]);
@@ -406,6 +408,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           savedSnapshot.headers?.length > 0 ? savedSnapshot.headers : [...CORE_ASSET_HEADERS]
         );
         setAssets(savedSnapshot.assets);
+        setRestrictedAssetIds(
+          Array.isArray(savedSnapshot.restrictedAssetIds) ? savedSnapshot.restrictedAssetIds : []
+        );
         setLogs(Array.isArray(savedSnapshot.logs) ? savedSnapshot.logs : []);
         setUsers(Array.isArray(savedSnapshot.users) ? savedSnapshot.users : []);
         setBuildingRecords(
@@ -490,8 +495,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? res.logs
             : res.logs.filter((l) => allowedIds.has(l.財產編號));
 
+        const nextRestricted = Array.isArray(res.restrictedAssetIds) ? res.restrictedAssetIds : [];
+
         setHeaders(nextHeaders);
         setAssets(nextAssets);
+        setRestrictedAssetIds(nextRestricted);
         setLogs(nextLogs);
         setBuildingRecords(nextBuildings);
         setLocationRecords(nextLocations);
@@ -502,6 +510,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         idbSet<OfflineSnapshot>(SNAPSHOT_IDB_KEY, {
           headers: nextHeaders,
           assets: res.assets,
+          restrictedAssetIds: nextRestricted,
           logs: res.logs,
           users: res.users || [],
           buildingRecords: nextBuildings,
@@ -591,10 +600,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ...op.payload,
             photoUrl: replaceTempUrl(op.payload.photoUrl),
           }));
-          await api.batchScanAssets({ gasUrl, token }, payloads);
-
-          const doneIds = new Set(scanBatch.map((s) => s.id));
-          persistQueue(offlineQueueRef.current.filter((o) => !doneIds.has(o.id)));
+          const batchRes = await api.batchScanAssets({ gasUrl, token }, payloads);
+          const failedList = Array.isArray(batchRes.results)
+            ? batchRes.results.filter((r) => r && r.ok === false)
+            : [];
+          const failedIds = new Set(failedList.map((r) => r.assetId));
+          const succeededOpIds = new Set(
+            scanBatch.filter((s) => !failedIds.has(s.payload.assetId)).map((s) => s.id)
+          );
+          if (succeededOpIds.size > 0) {
+            persistQueue(offlineQueueRef.current.filter((o) => !succeededOpIds.has(o.id)));
+          }
+          if (failedList.length > 0) {
+            throw new Error(failedList[0].error || '部分盤點資料被後端拒絕寫入');
+          }
           continue;
         }
 
@@ -772,6 +791,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setUser(null);
     setToken('');
     setAssets([]);
+    setRestrictedAssetIds([]);
     setLogs([]);
     setUsers([]);
     setBuildingRecords([]);
@@ -1470,6 +1490,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleColumnVisibility,
     resetVisibleColumns,
     assets,
+    restrictedAssetIds,
     logs,
     users,
     buildingRecords,
