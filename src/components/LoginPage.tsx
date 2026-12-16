@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   ClipboardList,
   KeyRound,
+  Loader2,
+  RefreshCw,
   Settings2,
   Smartphone,
   Sparkles,
   UserCheck,
   Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { isDesktopRuntime, pingGasEndpoint } from '../services/api';
@@ -29,21 +33,61 @@ export const LoginPage: React.FC = () => {
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [error, setError] = useState<string>('');
   const [showMobileGuide, setShowMobileGuide] = useState<boolean>(false);
+  const [connStatus, setConnStatus] = useState<{
+    state: 'unconfigured' | 'checking' | 'connected' | 'error';
+    latencyMs?: number;
+    msg?: string;
+  }>(() => ({
+    state: gasUrl ? 'checking' : 'unconfigured',
+  }));
 
   const isWebBrowser = !isDesktopRuntime();
+  const activeGasUrl = (isGasUrlLocked ? gasUrl : urlInput || gasUrl).trim();
+
+  const checkGasConnection = useCallback(async (targetUrl: string) => {
+    const clean = targetUrl.trim();
+    if (!clean) {
+      setConnStatus({ state: 'unconfigured', msg: '尚未設定 GAS 後端網址' });
+      return;
+    }
+    setConnStatus({ state: 'checking' });
+    try {
+      const res = await pingGasEndpoint(clean, { bypassForceOffline: true });
+      setConnStatus({
+        state: 'connected',
+        latencyMs: res.latencyMs,
+        msg: res.message || 'GAS API Ready',
+      });
+    } catch (err) {
+      setConnStatus({
+        state: 'error',
+        msg: err instanceof Error ? err.message : '無法連線至 GAS',
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (appMode !== 'live' || showWizard) return;
+    checkGasConnection(gasUrl);
+  }, [appMode, gasUrl, showWizard, checkGasConnection]);
 
   const handleTestConnection = async () => {
     setTestingUrl(true);
     setTestResult(null);
+    setConnStatus({ state: 'checking' });
     try {
-      const res = await pingGasEndpoint(urlInput);
+      const res = await pingGasEndpoint(urlInput, { bypassForceOffline: true });
       setGasUrl(urlInput);
-      setTestResult({ ok: true, msg: `連線成功：${res.message}` });
-    } catch (err) {
-      setTestResult({
-        ok: false,
-        msg: err instanceof Error ? err.message : '連線失敗，請檢查網址與 GAS 部署權限',
+      setTestResult({ ok: true, msg: `連線成功：${res.message}（${res.latencyMs} ms）` });
+      setConnStatus({
+        state: 'connected',
+        latencyMs: res.latencyMs,
+        msg: res.message,
       });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '連線失敗，請檢查網址與 GAS 部署權限';
+      setTestResult({ ok: false, msg });
+      setConnStatus({ state: 'error', msg });
     } finally {
       setTestingUrl(false);
     }
@@ -106,6 +150,63 @@ export const LoginPage: React.FC = () => {
 
         {/* 主登入卡片 */}
         <div className="rounded-2xl bg-white p-5 sm:p-7 shadow-2xl space-y-5">
+          {/* 正式模式即時 GAS 連線狀態指示列 */}
+          {appMode === 'live' && (
+            <div
+              className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                connStatus.state === 'connected'
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                  : connStatus.state === 'error'
+                  ? 'border-red-300 bg-red-50 text-red-900'
+                  : connStatus.state === 'checking'
+                  ? 'border-sky-200 bg-sky-50 text-sky-900'
+                  : 'border-amber-300 bg-amber-50 text-amber-900'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {connStatus.state === 'connected' ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                ) : connStatus.state === 'error' ? (
+                  <WifiOff className="h-4 w-4 shrink-0 text-red-600" />
+                ) : connStatus.state === 'checking' ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-600" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                )}
+                <div className="min-w-0">
+                  <div className="font-black truncate">
+                    {connStatus.state === 'connected'
+                      ? `已連線至 GAS 後端${typeof connStatus.latencyMs === 'number' ? ` (${connStatus.latencyMs} ms)` : ''}`
+                      : connStatus.state === 'error'
+                      ? 'GAS 後端連線失敗'
+                      : connStatus.state === 'checking'
+                      ? '正在檢查 GAS 後端連線...'
+                      : '尚未設定 GAS 後端網址'}
+                  </div>
+                  {connStatus.state === 'error' && connStatus.msg && (
+                    <div className="text-[11px] font-semibold text-red-700 truncate">
+                      {connStatus.msg}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {activeGasUrl && (
+                <button
+                  type="button"
+                  disabled={connStatus.state === 'checking'}
+                  onClick={() => checkGasConnection(activeGasUrl)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-current/20 bg-white/80 px-2.5 py-1 text-[11px] font-bold hover:bg-white disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${connStatus.state === 'checking' ? 'animate-spin' : ''}`}
+                  />
+                  重測
+                </button>
+              )}
+            </div>
+          )}
+
           {/* 由本機端決定運行模式（Web 端僅顯示唯讀狀態，不可切換） */}
           {appMode === 'test' && (
             <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-1">
