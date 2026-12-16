@@ -192,18 +192,28 @@ async function postToGas<T>(
   }
 
   // 使用 text/plain 避開瀏覽器對 GAS Web App 的 CORS OPTIONS 預檢請求
-  const response = await fetchWithTimeout(
-    gasUrl,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8',
+  let response: Response;
+  try {
+    response = await fetchWithTimeout(
+      gasUrl,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+        },
+        body: JSON.stringify(payload),
+        redirect: 'follow',
       },
-      body: JSON.stringify(payload),
-      redirect: 'follow',
-    },
-    getSavedRequestTimeoutSec()
-  );
+      getSavedRequestTimeoutSec()
+    );
+  } catch (err) {
+    if (err instanceof TypeError) {
+      throw new Error(
+        '無法連線至 GAS 後端（請確認 GAS 部署權限為「所有人 (Anyone)」、網址為 /exec，或檢查網路連線）'
+      );
+    }
+    throw err;
+  }
 
   if (!response.ok) {
     throw new Error(`伺服器連線失敗 (HTTP ${response.status})`);
@@ -237,14 +247,24 @@ export async function pingGasEndpoint(
   }
   const sep = cleanUrl.includes('?') ? '&' : '?';
   const t0 = performance.now();
-  const res = await fetchWithTimeout(
-    `${cleanUrl}${sep}action=ping`,
-    {
-      method: 'GET',
-      redirect: 'follow',
-    },
-    getSavedRequestTimeoutSec()
-  );
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(
+      `${cleanUrl}${sep}action=ping`,
+      {
+        method: 'GET',
+        redirect: 'follow',
+      },
+      getSavedRequestTimeoutSec()
+    );
+  } catch (err) {
+    if (err instanceof TypeError) {
+      throw new Error(
+        '無法連線至 GAS（請確認 GAS 部署「誰可以存取」為「所有人 (Anyone)」且網址結尾為 /exec）'
+      );
+    }
+    throw err;
+  }
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }

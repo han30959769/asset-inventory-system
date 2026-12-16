@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asset-inventory-shell-v1';
+const CACHE_NAME = 'asset-inventory-shell-v2';
 const PRECACHE_URLS = ['./', './index.html', './favicon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
