@@ -9,12 +9,32 @@ const CORE_ASSET_HEADERS = [
   '存放大樓',
   '存放教室',
   '保管人',
+  '身分組',
   '照片網址',
   '盤點狀態',
   '最後盤點時間',
   '最後盤點人',
   '備註',
 ];
+
+function splitGroupList(raw) {
+  return String(raw || '')
+    .split(/[,，、;；]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function canUserAccessAsset(session, assetObj) {
+  if (!session || session.role === 'Admin') return true;
+  const userGroups = splitGroupList(session.group);
+  if (userGroups.includes('全部') || userGroups.includes('*')) return true;
+  const assetGroups = splitGroupList(assetObj && assetObj['身分組']);
+  if (assetGroups.includes('全部') || assetGroups.includes('共用') || assetGroups.includes('*')) {
+    return true;
+  }
+  if (userGroups.length === 0) return assetGroups.length === 0;
+  return assetGroups.some((g) => userGroups.includes(g));
+}
 
 function nowTimestamp() {
   const d = new Date();
@@ -362,6 +382,7 @@ function buildSeedDb() {
         密碼: '1234',
         姓名: '系統管理員',
         角色: 'Admin',
+        身分組: '全部',
         啟用狀態: '啟用',
         建立時間: '2026-12-01 09:00:00',
       },
@@ -370,6 +391,7 @@ function buildSeedDb() {
         密碼: '0000',
         姓名: '盤點員小陳',
         角色: 'Scanner',
+        身分組: '全部',
         啟用狀態: '啟用',
         建立時間: '2026-12-01 09:05:00',
       },
@@ -395,6 +417,12 @@ function loadDb(projectRoot) {
         }
         if (!Array.isArray(parsed.locations)) {
           parsed.locations = seed.locations;
+          patched = true;
+        }
+        if (!parsed.headers.includes('身分組')) {
+          const custIdx = parsed.headers.indexOf('保管人');
+          if (custIdx >= 0) parsed.headers.splice(custIdx + 1, 0, '身分組');
+          else parsed.headers.push('身分組');
           patched = true;
         }
         if (patched) saveDb(projectRoot, parsed);
@@ -427,6 +455,7 @@ function makeTestToken(userObj) {
       username: userObj.username,
       name: userObj.name,
       role: userObj.role,
+      group: String(userObj.group || '').trim(),
       exp: Date.now() + 24 * 60 * 60 * 1000,
     })
   ).toString('base64url');
@@ -480,19 +509,27 @@ function handleApiAction(projectRoot, req) {
         username: found.帳號,
         name: found.姓名,
         role: found.角色 === 'Admin' ? 'Admin' : 'Scanner',
+        group: String(found.身分組 || '').trim(),
       };
       return { ok: true, user: userObj, token: makeTestToken(userObj) };
     }
 
     case 'bootstrap': {
       const session = parseTestToken(req.token);
+      let visibleAssets = db.assets;
+      let visibleLogs = db.logs.slice(0, 1000);
+      if (session.role !== 'Admin') {
+        visibleAssets = db.assets.filter((a) => canUserAccessAsset(session, a));
+        const allowedIds = new Set(visibleAssets.map((a) => a.財產編號));
+        visibleLogs = visibleLogs.filter((l) => allowedIds.has(l.財產編號));
+      }
       const res = {
         ok: true,
         user: session,
         headers: db.headers,
         coreHeaders: CORE_ASSET_HEADERS,
-        assets: db.assets,
-        logs: db.logs.slice(0, 1000),
+        assets: visibleAssets,
+        logs: visibleLogs,
         buildings: db.buildings || [],
         locations: db.locations || [],
         serverTime: nowTimestamp(),
@@ -502,6 +539,7 @@ function handleApiAction(projectRoot, req) {
           帳號: u.帳號,
           姓名: u.姓名,
           角色: u.角色,
+          身分組: String(u.身分組 || '').trim(),
           啟用狀態: u.啟用狀態,
           建立時間: u.建立時間,
         }));
@@ -532,6 +570,10 @@ function handleApiAction(projectRoot, req) {
         let originalClassroom = '';
 
         if (idx >= 0) {
+          if (session.role !== 'Admin' && !canUserAccessAsset(session, db.assets[idx])) {
+            results.push({ assetId, ok: false, error: `無權限盤點其他身分組之器材: ${assetId}` });
+            continue;
+          }
           const target = { ...db.assets[idx] };
           assetName = target.財產名稱;
           originalBuilding = target.存放大樓 || '';
@@ -553,6 +595,10 @@ function handleApiAction(projectRoot, req) {
             存放大樓: scannedBuilding || '未指定大樓',
             存放教室: scannedClassroom || '未指定教室',
             保管人: '',
+            身分組:
+              session.role !== 'Admin' && session.group && session.group !== '全部' && session.group !== '*'
+                ? session.group
+                : '',
             照片網址: photoUrl,
             盤點狀態: status || '異常',
             最後盤點時間: scanTime,
@@ -715,6 +761,7 @@ function handleApiAction(projectRoot, req) {
       }
 
       const role = u.角色 === 'Admin' ? 'Admin' : 'Scanner';
+      const groupVal = String(u.身分組 || '').trim();
       const activeStatus = u.啟用狀態 === '停用' ? '停用' : '啟用';
       const pin = String(u.密碼 || '').trim();
 
@@ -725,6 +772,7 @@ function handleApiAction(projectRoot, req) {
           密碼: pin,
           姓名: String(u.姓名 || username).trim(),
           角色: role,
+          身分組: groupVal,
           啟用狀態: activeStatus,
           建立時間: nowTimestamp(),
         });
@@ -742,6 +790,7 @@ function handleApiAction(projectRoot, req) {
           ...prev,
           姓名: String(u.姓名 || prev.姓名).trim(),
           角色: role,
+          身分組: groupVal,
           啟用狀態: activeStatus,
           密碼: pin || prev.密碼,
         };

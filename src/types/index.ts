@@ -8,6 +8,7 @@ export const CORE_ASSET_HEADERS = [
   '存放大樓',
   '存放教室',
   '保管人',
+  '身分組',
   '照片網址',
   '盤點狀態',
   '最後盤點時間',
@@ -66,6 +67,7 @@ export interface AuthUser {
   username: string;
   name: string;
   role: UserRole;
+  group?: string;
 }
 
 export interface Asset {
@@ -74,6 +76,7 @@ export interface Asset {
   存放大樓: string;
   存放教室: string;
   保管人: string;
+  身分組: string;
   照片網址: string;
   盤點狀態: InventoryStatus;
   最後盤點時間: string;
@@ -104,6 +107,7 @@ export interface UserAccount {
   密碼?: string;
   姓名: string;
   角色: UserRole;
+  身分組?: string;
   啟用狀態: '啟用' | '停用';
   建立時間?: string;
 }

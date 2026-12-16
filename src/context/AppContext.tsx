@@ -74,6 +74,25 @@ function nowTimeStr(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
+function splitGroupList(raw?: string): string[] {
+  return String(raw || '')
+    .split(/[,，、;；]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function canUserAccessAsset(user: AuthUser | null, asset: Asset): boolean {
+  if (!user || user.role === 'Admin') return true;
+  const userGroups = splitGroupList(user.group);
+  if (userGroups.includes('全部') || userGroups.includes('*')) return true;
+  const assetGroups = splitGroupList(asset.身分組);
+  if (assetGroups.includes('全部') || assetGroups.includes('共用') || assetGroups.includes('*')) {
+    return true;
+  }
+  if (userGroups.length === 0) return assetGroups.length === 0;
+  return assetGroups.some((g) => userGroups.includes(g));
+}
+
 function makeOpId(): string {
   return `op-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -126,6 +145,7 @@ interface AppContextValue {
   roomsByBuildingKey: Record<string, RoomOption[]>;
   getRoomOptionsForBuilding: (buildingKey: string) => RoomOption[];
   custodians: string[];
+  groups: string[];
 
   refreshData: (silent?: boolean) => Promise<void>;
   submitScan: (scan: ScanPayload) => Promise<void>;
@@ -460,10 +480,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const nextBuildings = Array.isArray(res.buildings) ? res.buildings : [];
         const nextLocations = Array.isArray(res.locations) ? res.locations : [];
         const syncTime = res.serverTime || new Date().toLocaleTimeString('zh-TW');
+        const nextAssets =
+          user.role === 'Admin'
+            ? res.assets
+            : res.assets.filter((a) => canUserAccessAsset(user, a));
+        const allowedIds = new Set(nextAssets.map((a) => a.財產編號));
+        const nextLogs =
+          user.role === 'Admin'
+            ? res.logs
+            : res.logs.filter((l) => allowedIds.has(l.財產編號));
 
         setHeaders(nextHeaders);
-        setAssets(res.assets);
-        setLogs(res.logs);
+        setAssets(nextAssets);
+        setLogs(nextLogs);
         setBuildingRecords(nextBuildings);
         setLocationRecords(nextLocations);
         if (res.users) setUsers(res.users);
@@ -784,6 +813,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             存放大樓: payload.scannedBuilding || '未指定大樓',
             存放教室: payload.scannedClassroom || '未指定教室',
             保管人: '',
+            身分組:
+              user.role !== 'Admin' && user.group && user.group !== '全部' && user.group !== '*'
+                ? user.group
+                : '',
             照片網址: payload.photoUrl || '',
             盤點狀態: payload.status || '異常',
             最後盤點時間: payload.scannedAt,
@@ -1376,6 +1409,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
   }, [assets]);
 
+  const groups = useMemo(() => {
+    const set = new Set<string>();
+    for (const a of assets) {
+      for (const g of splitGroupList(a.身分組)) {
+        if (g !== '全部' && g !== '*') set.add(g);
+      }
+    }
+    for (const u of users) {
+      for (const g of splitGroupList(u.身分組)) {
+        if (g !== '全部' && g !== '*') set.add(g);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+  }, [assets, users]);
+
   const pendingTotal = offlineQueue.length + inFlightWriteCount;
   const effectiveSyncStatus: SyncStatus = !effectiveOnline
     ? 'offline'
@@ -1430,6 +1478,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     roomsByBuildingKey,
     getRoomOptionsForBuilding,
     custodians,
+    groups,
     refreshData,
     submitScan,
     saveAsset,

@@ -84,7 +84,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <div className="flex items-center gap-2 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1 font-semibold">
                   <Shield className="h-3 w-3 text-sky-400" />
-                  {user?.name} ({isAdmin ? '管理員' : '盤點人員'})
+                  {user?.name} ({isAdmin ? '管理員' : '盤點人員'}
+                  {user?.group && user.group !== '全部' ? ` · ${user.group}` : ''})
                 </span>
               </div>
             </div>

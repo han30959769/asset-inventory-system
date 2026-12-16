@@ -39,6 +39,7 @@ export const AssetListView: React.FC = () => {
     buildingOptions,
     getRoomOptionsForBuilding,
     custodians,
+    groups,
     saveAsset,
     deleteAsset,
     manageColumn,
@@ -54,6 +55,7 @@ export const AssetListView: React.FC = () => {
   const [buildingFilter, setBuildingFilter] = useState<string>('ALL');
   const [roomFilter, setRoomFilter] = useState<string>('ALL');
   const [custodianFilter, setCustodianFilter] = useState<string>('ALL');
+  const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
   // 燈箱預覽
@@ -113,6 +115,17 @@ export const AssetListView: React.FC = () => {
       if (buildingFilter !== 'ALL' && resolved.buildingKey !== buildingFilter) return false;
       if (roomFilter !== 'ALL' && resolved.roomKey !== roomFilter) return false;
       if (custodianFilter !== 'ALL' && (a.保管人 || '').trim() !== custodianFilter) return false;
+      if (groupFilter !== 'ALL') {
+        const assetGroups = String(a.身分組 || '')
+          .split(/[,，、;；]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (groupFilter === 'UNASSIGNED') {
+          if (assetGroups.length > 0) return false;
+        } else if (!assetGroups.includes(groupFilter)) {
+          return false;
+        }
+      }
       const st = normalizeStatus(a.盤點狀態);
       if (statusFilter !== 'ALL') {
         if (statusFilter === 'ISSUE') {
@@ -140,6 +153,7 @@ export const AssetListView: React.FC = () => {
     buildingFilter,
     roomFilter,
     custodianFilter,
+    groupFilter,
     statusFilter,
   ]);
 
@@ -321,7 +335,7 @@ export const AssetListView: React.FC = () => {
         </div>
 
         {/* 搜尋與大樓 / 地點兩層連動篩選列 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -370,6 +384,20 @@ export const AssetListView: React.FC = () => {
             {custodians.map((c) => (
               <option key={c} value={c}>
                 {c}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={groupFilter}
+            onChange={(e) => setGroupFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-bold text-slate-800"
+          >
+            <option value="ALL">所有身分組</option>
+            <option value="UNASSIGNED">未指定身分組</option>
+            {groups.map((g) => (
+              <option key={g} value={g}>
+                {g}
               </option>
             ))}
           </select>
@@ -738,6 +766,13 @@ export const AssetListView: React.FC = () => {
                   </option>
                 ))}
               </datalist>
+              <datalist id="edit-group-options">
+                <option value="共用">共用（所有身分組皆可見）</option>
+                <option value="全部">全部（所有身分組皆可見）</option>
+                {groups.map((g) => (
+                  <option key={g} value={g} />
+                ))}
+              </datalist>
 
               {headers.map((col) => {
                 const value = editModal.draft[col] || '';
@@ -824,6 +859,8 @@ export const AssetListView: React.FC = () => {
                     ? 'edit-building-options'
                     : col === '存放教室'
                     ? 'edit-classroom-options'
+                    : col === '身分組'
+                    ? 'edit-group-options'
                     : undefined;
 
                 return (
@@ -837,6 +874,11 @@ export const AssetListView: React.FC = () => {
                       list={listId}
                       required={isRequired}
                       value={value}
+                      placeholder={
+                        col === '身分組'
+                          ? '例如：資訊組（多組用逗號分隔；填「共用」則全部可見）'
+                          : undefined
+                      }
                       onChange={(e) =>
                         setEditModal((m) =>
                           m ? { ...m, draft: { ...m.draft, [col]: e.target.value } } : null

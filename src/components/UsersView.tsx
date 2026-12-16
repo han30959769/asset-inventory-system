@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import type { UserAccount, UserRole } from '../types';
 
 export const UsersView: React.FC = () => {
-  const { users, manageUser } = useApp();
+  const { users, groups, manageUser } = useApp();
 
   const [modal, setModal] = useState<{
     isNew: boolean;
@@ -12,6 +12,7 @@ export const UsersView: React.FC = () => {
     密碼: string;
     姓名: string;
     角色: UserRole;
+    身分組: string;
     啟用狀態: '啟用' | '停用';
   } | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
@@ -23,6 +24,7 @@ export const UsersView: React.FC = () => {
       密碼: '',
       姓名: '',
       角色: 'Scanner',
+      身分組: '',
       啟用狀態: '啟用',
     });
   };
@@ -34,6 +36,7 @@ export const UsersView: React.FC = () => {
       密碼: '',
       姓名: u.姓名,
       角色: u.角色,
+      身分組: u.身分組 || '',
       啟用狀態: u.啟用狀態,
     });
   };
@@ -52,6 +55,7 @@ export const UsersView: React.FC = () => {
         密碼: modal.密碼.trim(),
         姓名: modal.姓名.trim() || modal.帳號.trim(),
         角色: modal.角色,
+        身分組: modal.身分組.trim(),
         啟用狀態: modal.啟用狀態,
       });
       setModal(null);
@@ -81,7 +85,7 @@ export const UsersView: React.FC = () => {
               使用者帳號與角色權限管理
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              管理員 (Admin) 擁有完整清冊、欄位與報表權限；盤點人員 (Scanner) 僅可執行掃描盤點與異常回報。
+              管理員 (Admin) 擁有完整清冊、欄位與報表權限；盤點人員 (Scanner) 僅可查看與盤點對應「身分組」的器材（設為「全部」可看所有器材）。
             </p>
           </div>
 
@@ -102,6 +106,7 @@ export const UsersView: React.FC = () => {
                 <th className="py-3 px-3">帳號</th>
                 <th className="py-3 px-3">操作人姓名</th>
                 <th className="py-3 px-3">角色權限</th>
+                <th className="py-3 px-3">身分組</th>
                 <th className="py-3 px-3">狀態</th>
                 <th className="py-3 px-3">建立時間</th>
                 <th className="py-3 px-3 text-right">操作</th>
@@ -122,6 +127,19 @@ export const UsersView: React.FC = () => {
                     >
                       <Shield className="h-3 w-3" />
                       {u.角色 === 'Admin' ? '管理員 (Admin)' : '盤點人員 (Scanner)'}
+                    </span>
+                  </td>
+                  <td className="py-3 px-3">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-black border ${
+                        u.身分組 === '全部'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : u.身分組
+                          ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+                          : 'border-slate-200 bg-slate-50 text-slate-500'
+                      }`}
+                    >
+                      {u.身分組 || '未指定'}
                     </span>
                   </td>
                   <td className="py-3 px-3">
@@ -245,6 +263,29 @@ export const UsersView: React.FC = () => {
                     <option value="停用">停用</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-slate-700">
+                  身分組（決定可查看與盤點的器材範圍）
+                </label>
+                <input
+                  type="text"
+                  list="user-group-options"
+                  value={modal.身分組}
+                  onChange={(e) => setModal({ ...modal, 身分組: e.target.value })}
+                  placeholder="例如：資訊組（多組用逗號分隔；填「全部」可看所有器材）"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base"
+                />
+                <datalist id="user-group-options">
+                  <option value="全部">全部（不限身分組）</option>
+                  {groups.map((g) => (
+                    <option key={g} value={g} />
+                  ))}
+                </datalist>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  留空代表僅能看到未指定身分組或「共用」器材；管理員固定可管理全部器材。
+                </p>
               </div>
 
               <div className="flex gap-2 pt-2">

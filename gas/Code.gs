@@ -39,6 +39,7 @@ const CORE_ASSET_HEADERS = [
   '存放大樓',
   '存放教室',
   '保管人',
+  '身分組',
   '照片網址',
   '盤點狀態',
   '最後盤點時間',
@@ -66,6 +67,7 @@ const USER_HEADERS = [
   '密碼',
   '姓名',
   '角色',
+  '身分組',
   '啟用狀態',
   '建立時間',
 ];
@@ -203,19 +205,20 @@ function setupSheets() {
     // 設定財產編號整欄為純文字，防止條碼前導零被試算表吃掉
     assetsSheet.getRange('A:A').setNumberFormat('@');
 
-    // 寫入預設範例資料（示範「存放大樓」與「存放教室」兩層架構）
+    // 寫入預設範例資料（示範「存放大樓」、「存放教室」與「身分組」權限控管）
     const sampleAssets = [
-      ['A0001', 'Dell PowerEdge R750 伺服器', '資訊大樓', '301核心機房', '王大明', '', '未盤點', '', '', '核心主機櫃 #1', '資訊設備', '2024-03-15'],
-      ['A0002', 'Cisco Catalyst 9300 交換器', '資訊大樓', '301核心機房', '王大明', '', '未盤點', '', '', '核心網路區', '網路設備', '2024-04-02'],
-      ['A0003', 'APC Smart-UPS 3000VA 不斷電系統', '資訊大樓', '302備援機房', '李志強', '', '未盤點', '', '', '定期檢查電池', '電力設備', '2023-11-20'],
-      ['00104', 'Sony FX30 數位攝影機組', '教學B棟', '105視聽器材室', '林小美', '', '未盤點', '', '', '含 24-70mm 鏡頭', '視聽器材', '2024-06-10'],
-      ['00105', 'Shure ULXD4D 無線麥克風雙通道組', '教學B棟', '201階梯教室', '林小美', '', '未盤點', '', '', '活動專用 A 箱', '視聽器材', '2024-06-12'],
-      ['B0201', 'MacBook Pro 14 M3 Pro', '行政大樓', '202總務處', '陳佳穎', '', '未盤點', '', '', '設計部工作機', '個人電腦', '2025-01-08'],
+      ['A0001', 'Dell PowerEdge R750 伺服器', '資訊大樓', '301核心機房', '王大明', '資訊組', '', '未盤點', '', '', '核心主機櫃 #1', '資訊設備', '2024-03-15'],
+      ['A0002', 'Cisco Catalyst 9300 交換器', '資訊大樓', '301核心機房', '王大明', '資訊組', '', '未盤點', '', '', '核心網路區', '網路設備', '2024-04-02'],
+      ['A0003', 'APC Smart-UPS 3000VA 不斷電系統', '資訊大樓', '302備援機房', '李志強', '資訊組', '', '未盤點', '', '', '定期檢查電池', '電力設備', '2023-11-20'],
+      ['00104', 'Sony FX30 數位攝影機組', '教學B棟', '105視聽器材室', '林小美', '視聽組', '', '未盤點', '', '', '含 24-70mm 鏡頭', '視聽器材', '2024-06-10'],
+      ['00105', 'Shure ULXD4D 無線麥克風雙通道組', '教學B棟', '201階梯教室', '林小美', '視聽組', '', '未盤點', '', '', '活動專用 A 箱', '視聽器材', '2024-06-12'],
+      ['B0201', 'MacBook Pro 14 M3 Pro', '行政大樓', '202總務處', '陳佳穎', '行政組', '', '未盤點', '', '', '設計部工作機', '個人電腦', '2025-01-08'],
     ];
     assetsSheet.getRange(2, 1, sampleAssets.length, headers.length).setValues(sampleAssets);
   } else {
     assetsSheet.getRange('A:A').setNumberFormat('@');
     migrateLegacyAssetsLocationColumns(assetsSheet);
+    ensureColumnExists(assetsSheet, '身分組');
   }
 
   // 2. Inventory_Logs 工作表
@@ -237,12 +240,13 @@ function setupSheets() {
     usersSheet.getRange('A:B').setNumberFormat('@');
     const now = formatTimestamp(new Date());
     const defaultUsers = [
-      ['admin', '1234', '系統管理員', 'Admin', '啟用', now],
-      ['scanner', '0000', '盤點員小陳', 'Scanner', '啟用', now],
+      ['admin', '1234', '系統管理員', 'Admin', '全部', '啟用', now],
+      ['scanner', '0000', '盤點員小陳', 'Scanner', '全部', '啟用', now],
     ];
     usersSheet.getRange(2, 1, defaultUsers.length, USER_HEADERS.length).setValues(defaultUsers);
   } else {
     usersSheet.getRange('A:B').setNumberFormat('@');
+    ensureColumnExists(usersSheet, '身分組');
   }
 
   // 4. Buildings 工作表（大樓代碼 / 大樓名稱）
@@ -316,6 +320,7 @@ function handleLogin(req) {
   const idxPin = headers.indexOf('密碼');
   const idxName = headers.indexOf('姓名');
   const idxRole = headers.indexOf('角色');
+  const idxGroup = headers.indexOf('身分組');
   const idxActive = headers.indexOf('啟用狀態');
 
   for (let i = 1; i < rows.length; i++) {
@@ -332,6 +337,7 @@ function handleLogin(req) {
         username: rowUser,
         name: String(row[idxName] || rowUser).trim(),
         role: String(row[idxRole] || 'Scanner').trim() === 'Admin' ? 'Admin' : 'Scanner',
+        group: idxGroup >= 0 ? String(row[idxGroup] || '').trim() : '',
       };
       const token = createToken(userObj);
       return jsonResponse({ ok: true, user: userObj, token: token });
@@ -352,15 +358,35 @@ function handleBootstrap(req) {
   const buildingsData = readSheetObjects(ss.getSheetByName(SHEET_NAMES.BUILDINGS));
   const locationsData = readSheetObjects(ss.getSheetByName(SHEET_NAMES.LOCATIONS));
 
-  // 最新紀錄排在最前面，最多回傳最近 1000 筆避免回應過大
-  const logsSorted = logsData.rows.slice().reverse().slice(0, 1000);
+  const effectiveHeaders = assetsData.headers.slice();
+  if (effectiveHeaders.indexOf('身分組') === -1) {
+    effectiveHeaders.push('身分組');
+  }
+
+  let visibleAssets = assetsData.rows;
+  let logsSorted = logsData.rows.slice().reverse().slice(0, 1000);
+
+  if (session.role !== 'Admin') {
+    visibleAssets = assetsData.rows.filter(function (a) {
+      return canUserAccessAsset(session, a);
+    });
+    const allowedIds = {};
+    for (let i = 0; i < visibleAssets.length; i++) {
+      const id = String(visibleAssets[i]['財產編號'] || '').trim();
+      if (id) allowedIds[id] = true;
+    }
+    logsSorted = logsSorted.filter(function (l) {
+      const id = String(l['財產編號'] || '').trim();
+      return Boolean(allowedIds[id]);
+    });
+  }
 
   const responseData = {
     ok: true,
     user: session,
-    headers: assetsData.headers,
+    headers: effectiveHeaders,
     coreHeaders: CORE_ASSET_HEADERS,
-    assets: assetsData.rows,
+    assets: visibleAssets,
     logs: logsSorted,
     buildings: buildingsData.rows,
     locations: locationsData.rows,
@@ -374,6 +400,7 @@ function handleBootstrap(req) {
         帳號: u['帳號'],
         姓名: u['姓名'],
         角色: u['角色'],
+        身分組: String(u['身分組'] || '').trim(),
         啟用狀態: u['啟用狀態'],
         建立時間: u['建立時間'],
       };
@@ -411,6 +438,7 @@ function handleBatchScanAssets(req) {
   const idxBuilding = colMap['存放大樓'];
   const idxClassroom = colMap['存放教室'];
   const idxLegacyLoc = colMap['存放地點'];
+  const idxGroup = colMap['身分組'];
   const idxPhoto = colMap['照片網址'];
   const idxStatus = colMap['盤點狀態'];
   const idxTime = colMap['最後盤點時間'];
@@ -467,6 +495,13 @@ function handleBatchScanAssets(req) {
     if (targetRowNum) {
       // 更新既有財產
       const rowValues = existingValues[targetRowNum - 1].slice();
+      if (session.role !== 'Admin') {
+        const currentGroup = idxGroup >= 0 ? String(rowValues[idxGroup] || '').trim() : '';
+        if (!canUserAccessAsset(session, { 身分組: currentGroup })) {
+          results.push({ assetId: assetId, ok: false, error: '無權限盤點其他身分組之器材: ' + assetId });
+          continue;
+        }
+      }
       assetName = String(rowValues[idxName] || '');
       if (idxBuilding >= 0 || idxClassroom >= 0) {
         originalBuilding = idxBuilding >= 0 ? String(rowValues[idxBuilding] || '') : '';
@@ -505,6 +540,10 @@ function handleBatchScanAssets(req) {
       if (idxBuilding >= 0) newRow[idxBuilding] = scannedBuilding || '未指定大樓';
       if (idxClassroom >= 0) newRow[idxClassroom] = scannedClassroom || '未指定教室';
       if (idxBuilding < 0 && idxLegacyLoc >= 0) newRow[idxLegacyLoc] = scannedCombined || '未指定地點';
+      if (idxGroup >= 0 && session.role !== 'Admin') {
+        const g = String(session.group || '').trim();
+        newRow[idxGroup] = g && g !== '全部' && g !== '*' ? g : '';
+      }
       if (idxStatus >= 0) newRow[idxStatus] = status || '異常';
       if (idxTime >= 0) newRow[idxTime] = scanTime;
       if (idxBy >= 0) newRow[idxBy] = scannedBy;
@@ -597,6 +636,7 @@ function handleSaveAsset(req) {
 
   const ss = getSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAMES.ASSETS);
+  ensureColumnExists(sheet, '身分組');
   const lastCol = sheet.getLastColumn();
   const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
     return String(h).trim();
@@ -679,6 +719,7 @@ function handleManageColumns(req) {
 
   const ss = getSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAMES.ASSETS);
+  ensureColumnExists(sheet, '身分組');
   const lastCol = sheet.getLastColumn();
   const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
     return String(h).trim();
@@ -813,6 +854,7 @@ function handleManageUsers(req) {
 
   const ss = getSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAMES.USERS);
+  ensureColumnExists(sheet, '身分組');
   const rows = sheet.getDataRange().getValues();
   const headers = rows[0].map(function (h) { return String(h).trim(); });
   const colMap = buildHeaderIndexMap(headers);
@@ -847,6 +889,7 @@ function handleManageUsers(req) {
 
   const name = String(userInput['姓名'] || username).trim();
   const role = String(userInput['角色'] || 'Scanner').trim() === 'Admin' ? 'Admin' : 'Scanner';
+  const groupVal = String(userInput['身分組'] || '').trim();
   const activeStatus = String(userInput['啟用狀態'] || '啟用').trim() === '停用' ? '停用' : '啟用';
   const pin = String(userInput['密碼'] || '').trim();
 
@@ -854,12 +897,20 @@ function handleManageUsers(req) {
     if (!pin) {
       return jsonResponse({ ok: false, error: '新增帳號時必須設定密碼 / PIN 碼' });
     }
-    const newRow = [username, pin, name, role, activeStatus, formatTimestamp(new Date())];
+    const newRow = new Array(headers.length).fill('');
+    if (colMap['帳號'] !== undefined) newRow[colMap['帳號']] = username;
+    if (colMap['密碼'] !== undefined) newRow[colMap['密碼']] = pin;
+    if (colMap['姓名'] !== undefined) newRow[colMap['姓名']] = name;
+    if (colMap['角色'] !== undefined) newRow[colMap['角色']] = role;
+    if (colMap['身分組'] !== undefined) newRow[colMap['身分組']] = groupVal;
+    if (colMap['啟用狀態'] !== undefined) newRow[colMap['啟用狀態']] = activeStatus;
+    if (colMap['建立時間'] !== undefined) newRow[colMap['建立時間']] = formatTimestamp(new Date());
     const insertAt = sheet.getLastRow() + 1;
     sheet.getRange(insertAt, 1, 1, 2).setNumberFormat('@');
-    sheet.getRange(insertAt, 1, 1, USER_HEADERS.length).setValues([newRow]);
+    sheet.getRange(insertAt, 1, 1, headers.length).setValues([newRow]);
   } else {
     const existingRow = rows[targetRow - 1].slice();
+    while (existingRow.length < headers.length) existingRow.push('');
     const oldRole = String(existingRow[colMap['角色']] || '').trim();
     const oldActive = String(existingRow[colMap['啟用狀態']] || '').trim();
     if (oldRole === 'Admin' && oldActive === '啟用' && (role !== 'Admin' || activeStatus !== '啟用') && activeAdminCount <= 1) {
@@ -868,12 +919,15 @@ function handleManageUsers(req) {
 
     existingRow[colMap['姓名']] = name;
     existingRow[colMap['角色']] = role;
+    if (colMap['身分組'] !== undefined) {
+      existingRow[colMap['身分組']] = groupVal;
+    }
     existingRow[colMap['啟用狀態']] = activeStatus;
     if (pin) {
       existingRow[colMap['密碼']] = pin;
     }
     sheet.getRange(targetRow, 1, 1, 2).setNumberFormat('@');
-    sheet.getRange(targetRow, 1, 1, USER_HEADERS.length).setValues([existingRow]);
+    sheet.getRange(targetRow, 1, 1, headers.length).setValues([existingRow]);
   }
 
   return jsonResponse({ ok: true, username: username });
@@ -1245,6 +1299,52 @@ function readSheetObjects(sheet) {
   return { headers: headers, rows: rows };
 }
 
+function ensureColumnExists(sheet, colName) {
+  if (!sheet || sheet.getLastRow() === 0) return;
+  const lastCol = sheet.getLastColumn();
+  if (lastCol <= 0) return;
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+    return String(h).trim();
+  });
+  if (headers.indexOf(colName) === -1) {
+    const newCol = lastCol + 1;
+    sheet.getRange(1, newCol).setValue(colName);
+    styleHeaderRow(sheet, newCol);
+  }
+}
+
+function splitGroupList(raw) {
+  return String(raw || '')
+    .split(/[,，、;；]+/)
+    .map(function (s) { return s.trim(); })
+    .filter(function (s) { return s !== ''; });
+}
+
+function canUserAccessAsset(session, assetObj) {
+  if (!session || session.role === 'Admin') return true;
+  const userGroups = splitGroupList(session.group);
+  if (userGroups.indexOf('全部') !== -1 || userGroups.indexOf('*') !== -1) {
+    return true;
+  }
+  const assetGroups = splitGroupList(assetObj && assetObj['身分組']);
+  if (
+    assetGroups.indexOf('全部') !== -1 ||
+    assetGroups.indexOf('共用') !== -1 ||
+    assetGroups.indexOf('*') !== -1
+  ) {
+    return true;
+  }
+  if (userGroups.length === 0) {
+    return assetGroups.length === 0;
+  }
+  for (let i = 0; i < assetGroups.length; i++) {
+    if (userGroups.indexOf(assetGroups[i]) !== -1) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function buildHeaderIndexMap(headers) {
   const map = {};
   for (let i = 0; i < headers.length; i++) {
@@ -1279,6 +1379,7 @@ function createToken(userObj) {
     username: userObj.username,
     name: userObj.name,
     role: userObj.role,
+    group: String(userObj.group || '').trim(),
     exp: Date.now() + TOKEN_TTL_MS,
   };
   const encodedPayload = Utilities.base64EncodeWebSafe(JSON.stringify(payload));
@@ -1316,6 +1417,7 @@ function requireAuth(token, requiredRole) {
     username: payload.username,
     name: payload.name,
     role: payload.role,
+    group: String(payload.group || '').trim(),
   };
 }
 
