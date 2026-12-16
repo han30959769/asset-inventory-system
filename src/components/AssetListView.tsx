@@ -549,18 +549,25 @@ export const AssetListView: React.FC = () => {
         )}
       </section>
 
-      {/* 桌面版：唯讀資料表 + 操作按鈕（點擊操作按鈕後於彈窗內編輯） */}
+      {/* 桌面版：全寬完整顯示資料表 + 操作按鈕（點擊操作按鈕後於彈窗內編輯） */}
       <section className="hidden md:block rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
+          <table className="w-full text-left text-xs lg:text-[13px] border-collapse">
             <thead>
               <tr className="border-b-2 border-slate-200 bg-slate-50 text-xs font-black text-slate-600">
                 {displayedCols.map((col) => (
-                  <th key={col} className="py-3 px-3 whitespace-nowrap">
+                  <th
+                    key={col}
+                    className={`py-2.5 px-2.5 ${
+                      col === '財產編號' || col === '照片網址' || col === '盤點狀態'
+                        ? 'whitespace-nowrap'
+                        : ''
+                    }`}
+                  >
                     {col}
                   </th>
                 ))}
-                <th className="py-3 px-3 text-right whitespace-nowrap">操作</th>
+                <th className="py-2.5 px-2.5 text-right whitespace-nowrap">操作</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -587,7 +594,7 @@ export const AssetListView: React.FC = () => {
                           return (
                             <td
                               key={col}
-                              className="py-2 px-3 font-mono font-black text-slate-900 whitespace-nowrap"
+                              className="py-2 px-2.5 font-mono font-black text-slate-900 whitespace-nowrap"
                             >
                               {asset[col]}
                             </td>
@@ -596,7 +603,7 @@ export const AssetListView: React.FC = () => {
 
                         if (col === '照片網址') {
                           return (
-                            <td key={col} className="py-2 px-3 whitespace-nowrap">
+                            <td key={col} className="py-2 px-2.5 whitespace-nowrap">
                               {thumbnailUrl ? (
                                 <button
                                   type="button"
@@ -627,7 +634,7 @@ export const AssetListView: React.FC = () => {
                           return (
                             <td
                               key={col}
-                              className="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap"
+                              className="py-2 px-2.5 font-bold text-slate-800 break-words"
                             >
                               {resolved.buildingLabel}
                             </td>
@@ -638,7 +645,7 @@ export const AssetListView: React.FC = () => {
                           return (
                             <td
                               key={col}
-                              className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap"
+                              className="py-2 px-2.5 font-semibold text-slate-800 break-words"
                             >
                               {resolved.roomLabel}
                             </td>
@@ -647,7 +654,7 @@ export const AssetListView: React.FC = () => {
 
                         if (col === '盤點狀態') {
                           return (
-                            <td key={col} className="py-2.5 px-3 whitespace-nowrap">
+                            <td key={col} className="py-2 px-2.5 whitespace-nowrap">
                               <StatusBadge status={asset[col]} />
                             </td>
                           );
@@ -656,15 +663,15 @@ export const AssetListView: React.FC = () => {
                         return (
                           <td
                             key={col}
-                            className={`py-2.5 px-3 text-slate-800 ${
-                              col === '財產名稱' ? 'font-bold min-w-[180px]' : 'whitespace-nowrap'
+                            className={`py-2 px-2.5 text-slate-800 break-words ${
+                              col === '財產名稱' ? 'font-bold min-w-[140px]' : ''
                             }`}
                           >
                             {asset[col] || '-'}
                           </td>
                         );
                       })}
-                      <td className="py-2 px-3 text-right whitespace-nowrap">
+                      <td className="py-2 px-2.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"

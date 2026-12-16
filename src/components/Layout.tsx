@@ -215,8 +215,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
       )}
 
-      {/* 主內容區 */}
-      <main className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">{children}</main>
+      {/* 主內容區（財產清冊頁使用全寬以完整顯示所有欄位） */}
+      <main
+        className={`mx-auto px-3 py-4 sm:px-6 sm:py-6 ${
+          activeTab === 'assets' ? 'max-w-full' : 'max-w-7xl'
+        }`}
+      >
+        {children}
+      </main>
 
       {/* 手機版底部固定高對比導覽列（大觸控區，單手友善） */}
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-300 bg-white/95 backdrop-blur md:hidden shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
