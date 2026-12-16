@@ -390,6 +390,7 @@ export const ScannerView: React.FC<{ initialLocation?: LocationTarget }> = ({ in
       if (!found) {
         playErrorFeedback();
         resetModalInputs();
+        setModalNote('於現場發現但清冊無紀錄');
         setUnlistedModal({
           barcode: code,
           scannedBuildingKey: currB,
@@ -1152,7 +1153,7 @@ export const ScannerView: React.FC<{ initialLocation?: LocationTarget }> = ({ in
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">異常說明</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">異常說明（已預填預設說明，可直接修改或快選）</label>
                 <input
                   type="text"
                   value={modalNote}
@@ -1160,6 +1161,27 @@ export const ScannerView: React.FC<{ initialLocation?: LocationTarget }> = ({ in
                   placeholder="例如：於現場發現但清冊無紀錄"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base"
                 />
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {[
+                    '於現場發現但清冊無紀錄',
+                    '新購器材尚未入帳',
+                    '他處移入尚未異動',
+                    '條碼疑似誤植或毀損',
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setModalNote(preset)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                        modalNote === preset
+                          ? 'border-red-400 bg-red-50 text-red-900'
+                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="flex items-center gap-3">
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100">
@@ -1195,7 +1217,7 @@ export const ScannerView: React.FC<{ initialLocation?: LocationTarget }> = ({ in
                     scannedBuilding: scannedBuildingKey,
                     scannedClassroom: scannedRoomKey,
                     status: '異常',
-                    note: modalNote.trim() || '盤點現場發現未列帳條碼',
+                    note: modalNote.trim() || '於現場發現但清冊無紀錄',
                     isUnlisted: true,
                     photoUrl: modalPhotoUrl,
                   });
